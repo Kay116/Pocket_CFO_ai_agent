@@ -3,7 +3,7 @@
 Used by: Financial Analyst Agent, Budget Agent.
 """
 import re
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from ibm_watsonx_orchestrate.agent_builder.tools import tool
 
@@ -53,7 +53,7 @@ def classify_category(name: str) -> Optional[str]:
 
 @tool(name="calculate_cash_flow")
 def calculate_cash_flow(monthly_income: float, expenses: Dict[str, float],
-                        fixed_categories: Optional[list[str]] = None,
+                        fixed_categories: Optional[List[str]] = None,
                         proposed_limits: Optional[Dict[str, float]] = None) -> dict:
     """Calculate monthly cash flow, spending breakdown, and fixed vs. variable expenses.
 
@@ -64,7 +64,7 @@ def calculate_cash_flow(monthly_income: float, expenses: Dict[str, float],
     Args:
         monthly_income (float): The user's monthly take-home income in dollars.
         expenses (Dict[str, float]): Monthly expenses keyed by category name, e.g. {"Rent": 1200, "Groceries": 350}.
-        fixed_categories (list[str], optional): Category names to treat as fixed costs, overriding the defaults.
+        fixed_categories (List[str], optional): Category names to treat as fixed costs, overriding the defaults.
         proposed_limits (Dict[str, float], optional): New monthly limits for the categories you want to
             change, e.g. {"Groceries": 250}. Keys must be existing expense names. The result's
             proposed_budget then gives each change, the total monthly savings and the money left after
@@ -119,8 +119,9 @@ def calculate_cash_flow(monthly_income: float, expenses: Dict[str, float],
     if monthly_income:
         by_group: Dict[str, list] = {}
         for cat, amt in expenses.items():
-            if groups[cat] and _RULES[groups[cat]][2] is not None:
-                by_group.setdefault(groups[cat], []).append((cat, amt))
+            grp = groups[cat]
+            if grp and _RULES[grp][2] is not None:
+                by_group.setdefault(grp, []).append((cat, amt))
         for g, items in by_group.items():
             share = round(sum(a for _, a in items) / monthly_income * 100, 2)
             if share > _RULES[g][2]:
